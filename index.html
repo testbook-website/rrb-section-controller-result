@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RRB Section Controller Result Checker 2026 (CEN 03/2026)</title>
+<meta name="robots" content="noindex">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2937;padding:6px}
+  .card{max-width:440px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .head{background:linear-gradient(135deg,#0b3d91,#1565c0);color:#fff;padding:14px 16px}
+  .head h1{font-size:16px;font-weight:700;line-height:1.3}
+  .head p{font-size:12px;opacity:.9;margin-top:3px}
+  form,.result{padding:14px 16px 16px}
+  label{display:block;font-size:12px;font-weight:600;color:#374151;margin:10px 0 4px}
+  label:first-child{margin-top:0}
+  input,select{width:100%;height:40px;border:1px solid #d1d5db;border-radius:8px;padding:0 10px;font-size:14px;color:#111827;background:#fff;outline:none;transition:border-color .15s}
+  input:focus,select:focus{border-color:#1565c0;box-shadow:0 0 0 3px rgba(21,101,192,.12)}
+  input.bad{border-color:#dc2626}
+  .err{color:#dc2626;font-size:11px;margin-top:3px;min-height:0;display:none}
+  .err.show{display:block}
+  .phone{display:flex;gap:6px}
+  .phone span{display:flex;align-items:center;padding:0 10px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;color:#6b7280;background:#f9fafb}
+  .consent{font-size:11px;color:#6b7280;margin-top:10px;line-height:1.4}
+  button{width:100%;height:42px;margin-top:12px;border:0;border-radius:8px;background:#f97316;color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s}
+  button:hover{background:#ea580c}
+  button:disabled{background:#fdba74;cursor:wait}
+  .result{display:none;text-align:center}
+  .badge{width:56px;height:56px;border-radius:50%;margin:4px auto 10px;display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff}
+  .ok .badge{background:#16a34a}
+  .no .badge{background:#dc2626}
+  .result h2{font-size:18px;margin-bottom:4px}
+  .ok h2{color:#15803d}
+  .no h2{color:#b91c1c}
+  .result .sub{font-size:13px;color:#4b5563;line-height:1.5}
+  table{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:13px;text-align:left}
+  td{padding:7px 8px;border-bottom:1px solid #f3f4f6}
+  td:first-child{color:#6b7280;width:42%}
+  td:last-child{font-weight:600;word-break:break-all}
+  .note{font-size:11px;color:#6b7280;margin-top:10px;line-height:1.45;text-align:left;background:#f9fafb;border-radius:8px;padding:8px 10px}
+  .again{background:#1565c0}
+  .again:hover{background:#0b3d91}
+  .foot{font-size:10px;color:#9ca3af;text-align:center;padding:0 16px 10px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="head">
+    <h1>RRB Section Controller Result 2026</h1>
+    <p>CEN 03/2026 &middot; CBT result &middot; Check if you are shortlisted for CBAT</p>
+  </div>
+
+  <form id="f" novalidate>
+    <label for="region">RRB Region</label>
+    <select id="region"></select>
+    <div class="err" id="e-region"></div>
+
+    <label for="name">Full Name</label>
+    <input id="name" type="text" autocomplete="name" placeholder="Enter your full name" maxlength="60">
+    <div class="err" id="e-name"></div>
+
+    <label for="mobile">Mobile Number</label>
+    <div class="phone"><span>+91</span><input id="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit mobile number" maxlength="10"></div>
+    <div class="err" id="e-mobile"></div>
+
+    <label for="roll">Roll Number</label>
+    <input id="roll" type="text" inputmode="numeric" placeholder="14-digit roll number" maxlength="14">
+    <div class="err" id="e-roll"></div>
+
+    <p class="consent">By checking, you agree that we may contact you on this number about exam updates.</p>
+    <button type="submit" id="btn">Check Result</button>
+  </form>
+
+  <div class="result" id="res"></div>
+  <div class="foot">Source: official RRB result PDF. Provisional &mdash; verify on the official RRB website.</div>
+</div>
+
+<script>
+/* ============ CONFIG ============ */
+// Paste the Apps Script Web App deployment ID here (the part between /s/ and /exec)
+const DEPLOYMENT_ID = "AKfycbzAtXU6YfHIBE5uTrVxUwd3FFY3uSAPOmasxZEo0RNoaGGg_N6EzVbceDC1ga7yYrtyhA";
+const SCRIPT_URL = "https://script.google.com/macros/s/" + DEPLOYMENT_ID + "/exec";
+
+const EXAM = "RRB Section Controller CEN 03/2026";
+const CBAT_DATE = "27.01.2027 (tentative)";
+
+/* To activate a region: set active:true and paste its roll numbers in `rolls`. */
+const REGIONS = {
+  ahmedabad:{
+    label:"RRB Ahmedabad",active:true,total:89,
+    rolls:"11326111176096,11326112032810,11326112036558,11326112056078,11326112070375,11326112073542,11326112219481,11326113131350,11326113183934,11326113190722,11326113296400,11326117029479,11326117066871,11326117135486,11326117178400,11326117187145,11326117216983,11326117282990,11326119079261,11326119225576,11326121265373,11326124071860,11326124195725,11326128158478,11326128267919,11326211007385,11326211250337,11326212005629,11326212044230,11326212095376,11326212104229,11326212165273,11326212225379,11326213042255,11326213166985,11326213238977,11326217007465,11326217141294,11326219159669,11326219266669,11326224296346,11326312091474,11326312190003,11326312244959,11326312284178,11326312294821,11326313262284,11326318106728,11326324273107,11326411117570,11326412004342,11326412007285,11326412146768,11326412156114,11326412172532,11326412202953,11326412209084,11326412210088,11326412211292,11326412215741,11326412218678,11326412232544,11326412238213,11326412254166,11326412293119,11326413100195,11326413223971,11326417000771,11326417065014,11326417164732,11326417295505,11326419168807,11326426043674,11326512165378,11326512166983,11326512180735,11326513001224,11326513201303,11326515143295,11326517043503,11326517166655,11326517250942,11326517265762,11326517269086,11326517276336,11326519033206,11326526102963,11326526156029,11326625152317"
+  },
+  ajmer:{label:"RRB Ajmer",active:false},
+  bengaluru:{label:"RRB Bengaluru",active:false},
+  bhopal:{label:"RRB Bhopal",active:false},
+  bhubaneswar:{label:"RRB Bhubaneswar",active:false},
+  bilaspur:{label:"RRB Bilaspur",active:false},
+  chandigarh:{label:"RRB Chandigarh",active:false},
+  chennai:{label:"RRB Chennai",active:false},
+  gorakhpur:{label:"RRB Gorakhpur",active:false},
+  guwahati:{label:"RRB Guwahati",active:false},
+  jammu:{label:"RRB Jammu-Srinagar",active:false},
+  kolkata:{label:"RRB Kolkata",active:false},
+  malda:{label:"RRB Malda",active:false},
+  mumbai:{
+    label:"RRB Mumbai",active:true,total:48,
+    cutoff:"UR 92.82576 · OBC 89.8581",
+    rolls:"24326112027197,24326112136578,24326112142776,24326112143513,24326112167126,24326112206578,24326112297853,24326113012688,24326113083054,24326113099392,24326113254620,24326115309233,24326117000174,24326117049372,24326117056761,24326117071952,24326117079501,24326117227592,24326117251508,24326117302749,24326122109484,24326124221156,24326124249717,24326124252644,24326126006551,24326126249574,24326128010639,24326130016128,24326412077079,24326412084135,24326412086334,24326412186002,24326412255774,24326412282742,24326412301673,24326413201158,24326417156185,24326417179701,24326417216445,24326419179057,24326419287255,24326424025994,24326424046746,24326424140146,24326424232406,24326426090860,24326430294288,24326619188985"
+  },
+  muzaffarpur:{label:"RRB Muzaffarpur",active:false},
+  patna:{label:"RRB Patna",active:false},
+  prayagraj:{label:"RRB Prayagraj",active:false},
+  ranchi:{label:"RRB Ranchi",active:false},
+  secunderabad:{label:"RRB Secunderabad",active:false},
+  siliguri:{label:"RRB Siliguri",active:false},
+  thiruvananthapuram:{label:"RRB Thiruvananthapuram",active:false}
+};
+/* ================================ */
+
+const $ = id => document.getElementById(id);
+const sets = {};
+Object.keys(REGIONS).forEach(k => { if (REGIONS[k].rolls) sets[k] = new Set(REGIONS[k].rolls.split(",").map(s => s.trim())); });
+
+// Build dropdown: active regions first, inactive shown as "result awaited"
+(function(){
+  const sel = $("region");
+  const keys = Object.keys(REGIONS).sort((a,b) => (REGIONS[b].active - REGIONS[a].active) || REGIONS[a].label.localeCompare(REGIONS[b].label));
+  keys.forEach(k => {
+    const o = document.createElement("option");
+    o.value = k;
+    o.textContent = REGIONS[k].active ? REGIONS[k].label : REGIONS[k].label + " (result awaited)";
+    o.disabled = !REGIONS[k].active;
+    sel.appendChild(o);
+  });
+  const qs = new URLSearchParams(location.search).get("region");   // optional ?region=mumbai
+  const ph = document.createElement("option"); ph.value=""; ph.textContent="Select your RRB region"; ph.disabled=true; sel.insertBefore(ph, sel.firstChild);
+  sel.value = (qs && REGIONS[qs] && REGIONS[qs].active) ? qs : "";
+  sel.addEventListener("change", () => $("e-region").classList.remove("show"));
+})();
+
+// Digits-only inputs
+["mobile","roll"].forEach(id => $(id).addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g,""); clearErr(id); }));
+$("name").addEventListener("input", () => clearErr("name"));
+
+function setErr(id,msg){ $(id).classList.add("bad"); const e=$("e-"+id); e.textContent=msg; e.classList.add("show"); }
+function clearErr(id){ $(id).classList.remove("bad"); $("e-"+id).classList.remove("show"); }
+
+function validate(){
+  let ok = true;
+  const name = $("name").value.trim().replace(/\s+/g," ");
+  const mobile = $("mobile").value.trim();
+  const roll = $("roll").value.trim();
+  const region = $("region").value;
+  if (!/^[A-Za-z][A-Za-z .']{1,59}$/.test(name)) { setErr("name","Enter a valid name (letters only, min 2 characters)"); ok=false; }
+  if (!/^[6-9]\d{9}$/.test(mobile)) { setErr("mobile","Enter a valid 10-digit mobile number"); ok=false; }
+  if (!/^\d{14}$/.test(roll)) { setErr("roll","Roll number must be 14 digits"); ok=false; }
+  if (!REGIONS[region] || !REGIONS[region].active) { const e=$("e-region"); e.textContent="Please select your RRB region"; e.classList.add("show"); ok=false; }
+  return ok ? {name,mobile,roll,region} : null;
+}
+
+function log(data){
+  if (!DEPLOYMENT_ID || DEPLOYMENT_ID.indexOf("PASTE") === 0) return Promise.resolve();
+  const body = new URLSearchParams(data);
+  // no-cors: Apps Script redirects; we don't need to read the response
+  return fetch(SCRIPT_URL, {method:"POST", mode:"no-cors", body}).catch(()=>{});
+}
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = validate();
+  if (!v) { resize(); return; }
+  const btn = $("btn"); btn.disabled = true; btn.textContent = "Checking...";
+
+  const R = REGIONS[v.region];
+  const selected = sets[v.region].has(v.roll);
+  const status = selected ? "Shortlisted for CBAT" : "Not Shortlisted";
+
+  await Promise.race([
+    log({timestamp:new Date().toISOString(),name:v.name,mobile:v.mobile,roll:v.roll,region:R.label,exam:EXAM,result:status,page:document.referrer||location.href}),
+    new Promise(r => setTimeout(r, 1500))
+  ]);
+
+  const res = $("res");
+  res.className = "result " + (selected ? "ok" : "no");
+  res.innerHTML =
+    '<div class="badge">' + (selected ? "&#10003;" : "&#10007;") + '</div>' +
+    '<h2>' + (selected ? "Congratulations!" : "Not Shortlisted") + '</h2>' +
+    '<p class="sub">' + (selected
+        ? "Your roll number is in the " + esc(R.label) + " list of candidates shortlisted for CBAT."
+        : "Your roll number was not found in the " + esc(R.label) + " CBAT shortlist. Please re-check the roll number and region.") + '</p>' +
+    '<table>' +
+      '<tr><td>Name</td><td>' + esc(v.name) + '</td></tr>' +
+      '<tr><td>Roll Number</td><td>' + esc(v.roll) + '</td></tr>' +
+      '<tr><td>Region</td><td>' + esc(R.label) + '</td></tr>' +
+      '<tr><td>Status</td><td>' + status + '</td></tr>' +
+      (R.cutoff ? '<tr><td>Cut-off (out of 100)</td><td>' + esc(R.cutoff) + '</td></tr>' : '') +
+      (R.total ? '<tr><td>Total shortlisted</td><td>' + R.total + '</td></tr>' : '') +
+    '</table>' +
+    (selected
+      ? '<div class="note">CBAT is scheduled on ' + CBAT_DATE + '. Carry your <b>original vision certificate</b> (issued within 3 months of CBAT). Exam city slip ~10 days before; e-call letter 4 days before CBAT.</div>'
+      : '<div class="note">Scores and normalized marks can be viewed on the official RRB website using your Registration Number and Date of Birth (link live on or before 19.12.2026).</div>') +
+    '<button class="again" type="button" id="again">Check Another Roll Number</button>';
+
+  $("f").style.display = "none";
+  res.style.display = "block";
+  btn.disabled = false; btn.textContent = "Check Result";
+  $("again").onclick = () => { res.style.display="none"; $("f").style.display="block"; $("roll").value=""; $("roll").focus(); resize(); };
+  resize();
+});
+
+// Auto-height for the parent page's iframe
+function resize(){ try { parent.postMessage({type:"rrb-widget-height", height:document.documentElement.scrollHeight}, "*"); } catch(_){} }
+window.addEventListener("load", resize);
+window.addEventListener("resize", resize);
+</script>
+</body>
+</html>
